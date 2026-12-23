@@ -1,4 +1,4 @@
-## Philips SW750M replacement board
+## Philips SW750M replacement board for Venice 6.5
 
 Spotify Connect on the Philips SW750M no longer works because the built-in Spotify SDK (eSDK) is outdated and no longer meets Spotify's current security and server requirements.
 Because Philips (Gibson Innovations) stopped support and firmware updates for this older Spotify Multiroom line years ago, this can no longer be recovered from a software perspective.
