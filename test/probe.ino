@@ -4,7 +4,8 @@
 //
 // All pin functions are based on service manuals 
 // Safety: every GPIO starts as a high-Z input; outputs are enabled only by command.
-// Power the Pico W from USB while testing; do not connect host power until the rail is verified.
+// Power the Pico W from USB while testing; do not connect host power.
+// The host will put 3.3V on VSYS, USB will usually win the rail and can push current back into your VSYS.
 
 #include <Wire.h>
 #include <I2S.h>
