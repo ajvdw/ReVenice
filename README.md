@@ -11,6 +11,8 @@ Because Philips (Gibson Innovations) stopped support and firmware updates for th
 
 - Limited hardware alternatives. Built as a pure Spotify Connect speaker, the SW750M does not have built-in Bluetooth, AirPlay or a standard 3.5mm AUX input to directly connect an external source
 
+ ![Venice 6.5 board](https://raw.githubusercontent.com/ajvdw/ReVenice/refs/heads/main/media/venice_6.5.jpg)
+
 ### Save from the bin?
 
 The goal of the project is to create a replacement board for the Venice 6.5 module.
