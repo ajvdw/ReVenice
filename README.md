@@ -18,6 +18,6 @@ Because Philips (Gibson Innovations) stopped support and firmware updates for th
 ### Save from the bin?
 
 The goal of the project is to create a replacement board for the Venice 6.5 module.
-Repurposing as a Bluetooth A2DP speaker, FIRST ATTEMPT (untested)
+Repurposing the Philips Spotify Connect speaker as a Bluetooth A2DP speaker, FIRST ATTEMPT (untested)
 
 Work In Progress
