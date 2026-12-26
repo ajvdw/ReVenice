@@ -4,7 +4,7 @@
 // Signal chain: phone --A2DP--> Pico W --I2S (PIO, with MCLK)--> TAS5717 (I2C-controlled).
 //
 // EVERYTHING marked UNVERIFIED comes from service manuals (Venice 6.5 pin names)
-// or from guesses. Run probe.ino first and fix the constants in the CONFIG block.
+// or from guesses. Run test.ino first and fix the constants in the CONFIG block.
 // The A2DP calls follow the library's own A2DPSink example; the TAS5717 register facts come
 // from TI's TAS5717/19 datasheet (SLOS655).
 
