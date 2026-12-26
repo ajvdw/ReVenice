@@ -3,6 +3,8 @@
 Spotify Connect on the Philips SW750M no longer works because the built-in Spotify SDK (eSDK) is outdated and no longer meets Spotify's current security and server requirements.
 Because Philips (Gibson Innovations) stopped support and firmware updates for this older Spotify Multiroom line years ago, this can no longer be recovered from a software perspective.
 
+ ![Philips SW750M PCB](https://github.com/ajvdw/ReVenice/blob/main/media/philips_sw750m_pcb.jpg)
+
 ### What exactly is going on
 
 - Outdated SDK & certificates. The SW750M uses an older Wi-Fi audio module with a built-in Spotify eSDK that works with outdated authentication and TLS security protocols. New Spotify servers refuse these connections.
