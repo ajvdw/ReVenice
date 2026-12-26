@@ -11,6 +11,7 @@
 #include <Wire.h>
 #include <I2S.h>
 #include <BluetoothAudio.h>
+#include <btstack.h>
 #include <math.h>
 
 // ============================== CONFIG ==============================
@@ -63,6 +64,36 @@ int volPct = 30;               // current volume, 0..100
 void volumeCB(void*, int pct) { phoneVolPct = pct; }
 void connectCB(void*, bool c) { connected = c; playbackChanged = true; }
 void playbackCB(void*, A2DPSink::PlaybackStatus s) { status = s; playbackChanged = true; }
+
+static uint16_t my_avrcp_cid = 0;
+static btstack_packet_callback_registration_t avrcp_cb;
+
+void custom_avrcp_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size) {
+    if (packet_type != HCI_EVENT_PACKET) return;
+    if (hci_event_packet_get_type(packet) != HCI_EVENT_AVRCP_META) return;
+
+    if (packet[2] == AVRCP_SUBEVENT_CONNECTION_ESTABLISHED) {
+        if (avrcp_subevent_connection_established_get_status(packet) == ERROR_CODE_SUCCESS) {
+            my_avrcp_cid = avrcp_subevent_connection_established_get_avrcp_cid(packet);
+        }
+    } else if (packet[2] == AVRCP_SUBEVENT_CONNECTION_RELEASED) {
+        my_avrcp_cid = 0;
+    }
+}
+
+void skipNext() {
+    BluetoothLock b;
+    if (my_avrcp_cid) {
+        avrcp_controller_forward(my_avrcp_cid);
+    }
+}
+
+void skipPrevious() {
+    BluetoothLock b;
+    if (my_avrcp_cid) {
+        avrcp_controller_backward(my_avrcp_cid);
+    }
+}
 
 // ---------------- TAS5717 ----------------
 bool ampWrite(uint8_t reg, const uint8_t* d, uint8_t n) {
@@ -172,8 +203,8 @@ void doAction(Action a) {
       break;
     case A_VOLUP:  volPct = min(100, volPct + 5); ampSetVolume(volPct); Serial.printf("vol %d%%\n", volPct); break;
     case A_VOLDN:  volPct = max(0, volPct - 5);   ampSetVolume(volPct); Serial.printf("vol %d%%\n", volPct); break;
-    case A_NEXT:   Serial.println("next (not wired: check the library for an AVRCP next call)"); break;
-    case A_PREV:   Serial.println("previous (not wired)"); break;
+    case A_NEXT:   skipNext(); Serial.println("next track\n"); break;
+    case A_PREV:   skipPrevious(); Serial.println("previous track\n"); break;
     default: break;
   }
   lastActive = millis();
@@ -222,6 +253,13 @@ void setup() {
   a2dp.onConnect(connectCB);
   a2dp.onPlaybackStatus(playbackCB);
   a2dp.begin();
+
+  { // install handler
+    BluetoothLock b;
+    avrcp_cb.callback = &custom_avrcp_handler;
+    hci_add_event_handler(&avrcp_cb);
+  }
+  
   Serial.println("Bluetooth speaker ready - pair from your phone");
 }
 
