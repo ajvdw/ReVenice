@@ -3,22 +3,6 @@
 //
 // Signal chain: phone --A2DP--> Pico W --I2S (PIO, with MCLK)--> TAS5717 (I2C-controlled).
 //
-// REQUIRED LIBRARY EDIT (A2DPSink.h, next to volumeUp()): add
-//
-//   uint8_t next() {
-//     BluetoothLock b;
-//     if (!_connected) return 0xFF;
-//     return avrcp_controller_forward(a2dp_sink_avrcp_connection.avrcp_cid);
-//   }
-//   uint8_t previous() {
-//     BluetoothLock b;
-//     if (!_connected) return 0xFF;
-//     return avrcp_controller_backward(a2dp_sink_avrcp_connection.avrcp_cid);
-//   }
-//
-// (use the same member names that volumeUp() uses in your copy of the library).
-// This sketch also uses a2dp.onTrackChanged(), which is not in the stock library.
-//
 // EVERYTHING marked UNVERIFIED comes from service manuals (Venice 6.5 pin names) or guesses.
 // Run the probe sketch first and fix the constants in the CONFIG block.
 
