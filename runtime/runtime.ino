@@ -1,4 +1,4 @@
-// Philips SW750M replacement board - Bluetooth A2DP speaker runtime (untested, fixed skip handling)
+// Philips SW750M replacement board - Bluetooth A2DP speaker runtime (untested)
 // Raspberry Pi Pico W + arduino-pico core (Earle Philhower). Board: "Raspberry Pi Pico W".
 //
 // Signal chain: phone --A2DP--> Pico W --I2S (PIO, with MCLK)--> TAS5717 (I2C-controlled).
