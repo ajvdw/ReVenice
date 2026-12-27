@@ -4,7 +4,7 @@
 // Signal chain: phone --A2DP--> Pico W --I2S (PIO, with MCLK)--> TAS5717 (I2C-controlled).
 //
 // EVERYTHING marked UNVERIFIED comes from service manuals (Venice 6.5 pin names)
-// or from guesses. Run test.ino first and fix the constants in the CONFIG block.
+// or from guesses. Run probe.ino first and fix the constants in the CONFIG block.
 // The A2DP calls follow the library's own A2DPSink example; the TAS5717 register facts come
 // from TI's TAS5717/19 datasheet (SLOS655).
 
@@ -20,7 +20,7 @@ const uint8_t P_SDA = 4, P_SCL = 5;                  // header 22 / 21
 const uint8_t P_MCLK = 8, P_DATA = 9, P_BCLK = 10;   // LRCLK = GP11 (BCLK+1)
 const uint8_t P_PDN = 12, P_MUTE = 13, P_PWREN = 14; // header 17 / 19 / 45
 const uint8_t P_LED_R = 15, P_LED_G = 16;            // header 23 / 24
-const uint8_t P_BTN1 = 26, P_BTN2 = 27;              // header 52 / 49 (ADC ladders)
+const uint8_t P_BTN1 = 26, P_BTN2 = 27, P_BTN0 = 28; // header 52 / 49 (ADC ladders)
 
 // Polarities - ALL UNVERIFIED (verify with the probe sketch)
 const int PWREN_ON = HIGH;      // pin 45: enables the amp rail (as on the Roberts)
@@ -35,9 +35,11 @@ const uint32_t IDLE_OFF_MS = 60000;
 
 // Button ladders: measure with the probe's "mon" command and fill in mV windows (lo..hi).
 // lo = hi = -1 means "unused". The values below are PLACEHOLDERS.
-enum Action { A_NONE, A_PLAYPAUSE, A_VOLUP, A_VOLDN, A_NEXT, A_PREV };
+enum Action { A_NONE, A_SETUP, A_WPS, A_PLAYPAUSE, A_VOLUP, A_VOLDN, A_NEXT, A_PREV };
 struct Btn { uint8_t pin; int lo, hi; Action act; const char* name; };
 Btn BTNS[] = {
+  { P_BTN0, -1, -1, A_SETUP,     "setup" },
+  { P_BTN0, -1, -1, A_WPS,       "wps" },
   { P_BTN1, -1, -1, A_PLAYPAUSE, "play/pause" },
   { P_BTN1, -1, -1, A_NEXT,      "next" },
   { P_BTN1, -1, -1, A_PREV,      "previous" },
@@ -64,6 +66,7 @@ int volPct = 30;               // current volume, 0..100
 void volumeCB(void*, int pct) { phoneVolPct = pct; }
 void connectCB(void*, bool c) { connected = c; playbackChanged = true; }
 void playbackCB(void*, A2DPSink::PlaybackStatus s) { status = s; playbackChanged = true; }
+void trackCB(void *param) {  (void) param;  Serial.println("Track skipped / changed"); }
 
 static uint16_t my_avrcp_cid = 0;
 static btstack_packet_callback_registration_t avrcp_cb;
@@ -98,6 +101,7 @@ bool ampWrite(uint8_t reg, const uint8_t* d, uint8_t n) {
   Wire.write(d, n);
   return Wire.endTransmission() == 0;
 }
+
 bool ampRead(uint8_t reg, uint8_t* v) {
   Wire.beginTransmission(ampAddr);
   Wire.write(reg);
@@ -106,6 +110,7 @@ bool ampRead(uint8_t reg, uint8_t* v) {
   *v = Wire.read();
   return true;
 }
+
 bool ampFind() {
   const uint8_t cand[2] = { 0x2A, 0x2B };   // 7-bit forms of TI's 0x54 / 0x56
   for (uint8_t a : cand) {
@@ -124,6 +129,7 @@ uint16_t volReg(int pct) {
   if (v > 0x03FE) v = 0x03FE;
   return (uint16_t)v;
 }
+
 void ampSetVolume(int pct) {
   if (amp != AMP_ON) return;
   uint16_t r = volReg(pct);
@@ -229,9 +235,12 @@ void serialCmd() {
   } else if (s.startsWith("v ")) { volPct = constrain(s.substring(2).toInt(), 0, 100); ampSetVolume(volPct); Serial.printf("vol %d%%\n", volPct); }
   else if (s == "amp on")  { if (amp == AMP_OFF) ampPowerUp(); }
   else if (s == "amp off") { ampPowerDown(); }
+  else if( s == "avrcp" ) { Serial.print("avrcp handler "); if( my_avrcp_cid == 0) Serial.print("not "); Serial.println("installed"); }
+  else if (s == "prev") { skipPrevious(); }
+  else if (s == "next") { skipNext(); }
   else if (s == "regs" && amp == AMP_ON) {
     for (uint8_t r = 0; r <= 6; r++) { uint8_t v; if (ampRead(r, &v)) Serial.printf("0x%02X = 0x%02X\n", r, v); }
-  } else Serial.println("cmds: mon | v <0-100> | amp on|off | regs");
+  } else Serial.println("cmds: mon | v <0-100> | prev | next | amp on|off | avrcp | regs");
 }
 
 void setup() {
@@ -239,8 +248,6 @@ void setup() {
   ampPinsSafe();
   analogReadResolution(12);
 
-  
-  
   Wire.setSDA(P_SDA); Wire.setSCL(P_SCL); Wire.begin(); Wire.setClock(100000);
 
   i2s.setBCLK(P_BCLK);        // LRCLK = BCLK + 1
@@ -253,6 +260,7 @@ void setup() {
   a2dp.onVolume(volumeCB);
   a2dp.onConnect(connectCB);
   a2dp.onPlaybackStatus(playbackCB);
+  a2dp.onTrackChanged(trackCB);
   a2dp.begin();
 
   { // install handler
@@ -260,7 +268,7 @@ void setup() {
     avrcp_cb.callback = &custom_avrcp_handler;
     hci_add_event_handler(&avrcp_cb);
   }
-  
+    
   Serial.println("Bluetooth speaker ready - pair from your phone");
 }
 
@@ -281,7 +289,10 @@ void loop() {
   }
 
   // power-up step 2: give the I2S clocks time to run, then configure over I2C
-  if (amp == AMP_STARTING && millis() - ampT0 > 400) ampConfigure();
+  if (amp == AMP_STARTING && millis() - ampT0 > 400)
+  {
+    ampConfigure();
+  }
 
   // idle power-down
   if (amp == AMP_ON && status != A2DPSink::PLAYING && millis() - lastActive > IDLE_OFF_MS) ampPowerDown();
