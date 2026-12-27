@@ -1,17 +1,30 @@
-// Philips SW750M replacement board - Bluetooth A2DP speaker runtime, FIRST ATTEMPT (untested)
+// Philips SW750M replacement board - Bluetooth A2DP speaker runtime (untested, fixed skip handling)
 // Raspberry Pi Pico W + arduino-pico core (Earle Philhower). Board: "Raspberry Pi Pico W".
 //
 // Signal chain: phone --A2DP--> Pico W --I2S (PIO, with MCLK)--> TAS5717 (I2C-controlled).
 //
-// EVERYTHING marked UNVERIFIED comes from service manuals (Venice 6.5 pin names)
-// or from guesses. Run probe.ino first and fix the constants in the CONFIG block.
-// The A2DP calls follow the library's own A2DPSink example; the TAS5717 register facts come
-// from TI's TAS5717/19 datasheet (SLOS655).
+// REQUIRED LIBRARY EDIT (A2DPSink.h, next to volumeUp()): add
+//
+//   uint8_t next() {
+//     BluetoothLock b;
+//     if (!_connected) return 0xFF;
+//     return avrcp_controller_forward(a2dp_sink_avrcp_connection.avrcp_cid);
+//   }
+//   uint8_t previous() {
+//     BluetoothLock b;
+//     if (!_connected) return 0xFF;
+//     return avrcp_controller_backward(a2dp_sink_avrcp_connection.avrcp_cid);
+//   }
+//
+// (use the same member names that volumeUp() uses in your copy of the library).
+// This sketch also uses a2dp.onTrackChanged(), which is not in the stock library.
+//
+// EVERYTHING marked UNVERIFIED comes from service manuals (Venice 6.5 pin names) or guesses.
+// Run the probe sketch first and fix the constants in the CONFIG block.
 
 #include <Wire.h>
 #include <I2S.h>
 #include <BluetoothAudio.h>
-#include <btstack.h>
 #include <math.h>
 
 // ============================== CONFIG ==============================
@@ -20,7 +33,7 @@ const uint8_t P_SDA = 4, P_SCL = 5;                  // header 22 / 21
 const uint8_t P_MCLK = 8, P_DATA = 9, P_BCLK = 10;   // LRCLK = GP11 (BCLK+1)
 const uint8_t P_PDN = 12, P_MUTE = 13, P_PWREN = 14; // header 17 / 19 / 45
 const uint8_t P_LED_R = 15, P_LED_G = 16;            // header 23 / 24
-const uint8_t P_BTN1 = 26, P_BTN2 = 27, P_BTN0 = 28; // header 52 / 49 (ADC ladders)
+const uint8_t P_BTN1 = 26, P_BTN2 = 27, P_BTN0 = 28; // header 52 / 49 / 50 (ADC ladders)
 
 // Polarities - ALL UNVERIFIED (verify with the probe sketch)
 const int PWREN_ON = HIGH;      // pin 45: enables the amp rail (as on the Roberts)
@@ -30,10 +43,10 @@ const int LED_ON = HIGH;        // LEDs may be active-low on the host
 
 // Loudest allowed output at 100 % volume, in dB relative to 0 dB. START LOW and raise carefully.
 const float VOL_CEIL_DB = -30.0f;
-// Speaker/driver safety: seconds of silence before the amp is powered down
+// Seconds of silence before the amp is powered down
 const uint32_t IDLE_OFF_MS = 60000;
 
-// Button ladders: measure with the probe's "mon" command and fill in mV windows (lo..hi).
+// Button ladders: measure with the "mon" command and fill in mV windows (lo..hi).
 // lo = hi = -1 means "unused". The values below are PLACEHOLDERS.
 enum Action { A_NONE, A_SETUP, A_WPS, A_PLAYPAUSE, A_VOLUP, A_VOLDN, A_NEXT, A_PREV };
 struct Btn { uint8_t pin; int lo, hi; Action act; const char* name; };
@@ -54,6 +67,7 @@ A2DPSink a2dp;
 volatile A2DPSink::PlaybackStatus status = A2DPSink::STOPPED;
 volatile bool connected = false;
 volatile bool playbackChanged = false;
+volatile bool trackChanged = false;
 volatile int phoneVolPct = -1;
 
 enum AmpState { AMP_OFF, AMP_STARTING, AMP_ON };
@@ -62,37 +76,11 @@ uint8_t ampAddr = 0;
 uint32_t ampT0 = 0, lastActive = 0;
 int volPct = 30;               // current volume, 0..100
 
-// ---------------- callbacks (run in the Bluetooth context: no blocking calls here) ----------------
+// ---------------- callbacks (Bluetooth context: set flags only, no blocking calls) ----------------
 void volumeCB(void*, int pct) { phoneVolPct = pct; }
 void connectCB(void*, bool c) { connected = c; playbackChanged = true; }
 void playbackCB(void*, A2DPSink::PlaybackStatus s) { status = s; playbackChanged = true; }
-void trackCB(void *param) {  (void) param;  Serial.println("Track skipped / changed"); }
-
-static uint16_t my_avrcp_cid = 0;
-static btstack_packet_callback_registration_t avrcp_cb;
-
-void custom_avrcp_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size) {
-    if (packet_type != HCI_EVENT_PACKET) return;
-    if (hci_event_packet_get_type(packet) != HCI_EVENT_AVRCP_META) return;
-
-    if (packet[2] == AVRCP_SUBEVENT_CONNECTION_ESTABLISHED) {
-        if (avrcp_subevent_connection_established_get_status(packet) == ERROR_CODE_SUCCESS) {
-            my_avrcp_cid = avrcp_subevent_connection_established_get_avrcp_cid(packet);
-        }
-    } else if (packet[2] == AVRCP_SUBEVENT_CONNECTION_RELEASED) {
-        my_avrcp_cid = 0;
-    }
-}
-
-void skipNext() {
-    BluetoothLock b; // lock while in scope
-    if (my_avrcp_cid) avrcp_controller_forward(my_avrcp_cid);   
-}
-
-void skipPrevious() {
-    BluetoothLock b; // lock while in scope
-    if (my_avrcp_cid) avrcp_controller_backward(my_avrcp_cid);
-}
+void trackCB(void*) { trackChanged = true; }
 
 // ---------------- TAS5717 ----------------
 bool ampWrite(uint8_t reg, const uint8_t* d, uint8_t n) {
@@ -205,8 +193,10 @@ void doAction(Action a) {
       break;
     case A_VOLUP:  volPct = min(100, volPct + 5); ampSetVolume(volPct); Serial.printf("vol %d%%\n", volPct); break;
     case A_VOLDN:  volPct = max(0, volPct - 5);   ampSetVolume(volPct); Serial.printf("vol %d%%\n", volPct); break;
-    case A_NEXT:   skipNext(); Serial.println("next track\n"); break;
-    case A_PREV:   skipPrevious(); Serial.println("previous track\n"); break;
+    case A_NEXT:   a2dp.forward(); break;
+    case A_PREV:   a2dp.backward(); break;
+    case A_SETUP:  Serial.println("setup button (not implemented)"); break;
+    case A_WPS:    Serial.println("wps button (not implemented)"); break;
     default: break;
   }
   lastActive = millis();
@@ -215,15 +205,13 @@ void doAction(Action a) {
 // ---------------- LEDs ----------------
 void updateLeds() {
   uint32_t t = millis();
-  bool g = false, r = false, pi = (t / 250) % 2;
-  
+  bool g = false, r = false;
   if (!connected)                        r = (t / 500) % 2;          // waiting: red blink
   else if (status == A2DPSink::PLAYING)  g = true;                   // playing: green solid
   else                                   g = (t / 1000) % 2;         // connected idle: green slow blink
   pinMode(P_LED_R, OUTPUT); digitalWrite(P_LED_R, r ? LED_ON : !LED_ON);
   pinMode(P_LED_G, OUTPUT); digitalWrite(P_LED_G, g ? LED_ON : !LED_ON);
-
-  cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, r);
+  digitalWrite(LED_BUILTIN, r);                                      // on-board LED (CYW43) mirrors "waiting"
 }
 
 // ---------------- serial helper ----------------
@@ -231,20 +219,23 @@ void serialCmd() {
   String s = Serial.readStringUntil('\n'); s.trim();
   if (s == "mon") {
     analogReadResolution(12);
-    Serial.printf("btn1 %d mV, btn2 %d mV\n", readMv(P_BTN1), readMv(P_BTN2));
+    Serial.printf("btn0 %d mV, btn1 %d mV, btn2 %d mV\n", readMv(P_BTN0), readMv(P_BTN1), readMv(P_BTN2));
   } else if (s.startsWith("v ")) { volPct = constrain(s.substring(2).toInt(), 0, 100); ampSetVolume(volPct); Serial.printf("vol %d%%\n", volPct); }
   else if (s == "amp on")  { if (amp == AMP_OFF) ampPowerUp(); }
   else if (s == "amp off") { ampPowerDown(); }
-  else if( s == "avrcp" ) { Serial.print("avrcp handler "); if( my_avrcp_cid == 0) Serial.print("not "); Serial.println("installed"); }
-  else if (s == "prev") { skipPrevious(); }
-  else if (s == "next") { skipNext(); }
+  else if (s == "state")   { Serial.printf("connected=%d status=%d amp=%d vol=%d%%\n", (int)connected, (int)status, (int)amp, volPct); }
+  else if (s == "next")    { a2dp.forward(); }
+  else if (s == "prev")    { a2dp.backward(); }
+  else if (s == "play")    { a2dp.play(); }
+  else if (s == "pause")   { a2dp.pause(); }
   else if (s == "regs" && amp == AMP_ON) {
     for (uint8_t r = 0; r <= 6; r++) { uint8_t v; if (ampRead(r, &v)) Serial.printf("0x%02X = 0x%02X\n", r, v); }
-  } else Serial.println("cmds: mon | v <0-100> | prev | next | amp on|off | avrcp | regs");
+  } else Serial.println("cmds: mon | state | v <0-100> | play | pause | next | prev | amp on|off | regs");
 }
 
 void setup() {
   Serial.begin(115200);
+  pinMode(LED_BUILTIN, OUTPUT);
   ampPinsSafe();
   analogReadResolution(12);
 
@@ -255,20 +246,14 @@ void setup() {
   i2s.setMCLK(P_MCLK);
   i2s.setMCLKmult(256);       // MCLK = 256 x fs. Do NOT call begin(): the A2DP consumer starts I2S.
 
-  a2dp.setName("Philips SW750M");  
+  a2dp.setName("Philips SW750M");
   a2dp.setConsumer(new BluetoothAudioConsumerI2S(i2s));
   a2dp.onVolume(volumeCB);
   a2dp.onConnect(connectCB);
   a2dp.onPlaybackStatus(playbackCB);
   a2dp.onTrackChanged(trackCB);
-  a2dp.begin();
+  a2dp.begin();               // registers the AVRCP handlers and keeps the connection id itself
 
-  { // install handler
-    BluetoothLock b; // lock while in scope
-    avrcp_cb.callback = &custom_avrcp_handler;
-    hci_add_event_handler(&avrcp_cb);
-  }
-    
   Serial.println("Bluetooth speaker ready - pair from your phone");
 }
 
@@ -281,6 +266,8 @@ void loop() {
   // phone volume (AVRCP) -> amp
   if (phoneVolPct >= 0) { volPct = phoneVolPct; phoneVolPct = -1; ampSetVolume(volPct); lastActive = millis(); }
 
+  if (trackChanged) { trackChanged = false; Serial.println("Track skipped / changed"); lastActive = millis(); }
+
   if (playbackChanged) {
     playbackChanged = false;
     Serial.printf("connected=%d status=%d\n", (int)connected, (int)status);
@@ -289,10 +276,7 @@ void loop() {
   }
 
   // power-up step 2: give the I2S clocks time to run, then configure over I2C
-  if (amp == AMP_STARTING && millis() - ampT0 > 400)
-  {
-    ampConfigure();
-  }
+  if (amp == AMP_STARTING && millis() - ampT0 > 400) ampConfigure();
 
   // idle power-down
   if (amp == AMP_ON && status != A2DPSink::PLAYING && millis() - lastActive > IDLE_OFF_MS) ampPowerDown();
