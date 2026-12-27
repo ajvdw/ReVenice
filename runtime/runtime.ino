@@ -82,17 +82,13 @@ void custom_avrcp_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet
 }
 
 void skipNext() {
-    BluetoothLock b;
-    if (my_avrcp_cid) {
-        avrcp_controller_forward(my_avrcp_cid);
-    }
+    BluetoothLock b; // lock while in scope
+    if (my_avrcp_cid) avrcp_controller_forward(my_avrcp_cid);   
 }
 
 void skipPrevious() {
-    BluetoothLock b;
-    if (my_avrcp_cid) {
-        avrcp_controller_backward(my_avrcp_cid);
-    }
+    BluetoothLock b; // lock while in scope
+    if (my_avrcp_cid) avrcp_controller_backward(my_avrcp_cid);
 }
 
 // ---------------- TAS5717 ----------------
@@ -213,12 +209,15 @@ void doAction(Action a) {
 // ---------------- LEDs ----------------
 void updateLeds() {
   uint32_t t = millis();
-  bool g = false, r = false;
+  bool g = false, r = false, pi = (t / 250) % 2;
+  
   if (!connected)                        r = (t / 500) % 2;          // waiting: red blink
   else if (status == A2DPSink::PLAYING)  g = true;                   // playing: green solid
   else                                   g = (t / 1000) % 2;         // connected idle: green slow blink
   pinMode(P_LED_R, OUTPUT); digitalWrite(P_LED_R, r ? LED_ON : !LED_ON);
   pinMode(P_LED_G, OUTPUT); digitalWrite(P_LED_G, g ? LED_ON : !LED_ON);
+
+  cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, r);
 }
 
 // ---------------- serial helper ----------------
@@ -240,6 +239,8 @@ void setup() {
   ampPinsSafe();
   analogReadResolution(12);
 
+  
+  
   Wire.setSDA(P_SDA); Wire.setSCL(P_SCL); Wire.begin(); Wire.setClock(100000);
 
   i2s.setBCLK(P_BCLK);        // LRCLK = BCLK + 1
@@ -247,7 +248,7 @@ void setup() {
   i2s.setMCLK(P_MCLK);
   i2s.setMCLKmult(256);       // MCLK = 256 x fs. Do NOT call begin(): the A2DP consumer starts I2S.
 
-  a2dp.setName("Philips SW750M 00:00:00:00:00:00");   // zeros are replaced by the BT address (per example)
+  a2dp.setName("Philips SW750M");  
   a2dp.setConsumer(new BluetoothAudioConsumerI2S(i2s));
   a2dp.onVolume(volumeCB);
   a2dp.onConnect(connectCB);
@@ -255,7 +256,7 @@ void setup() {
   a2dp.begin();
 
   { // install handler
-    BluetoothLock b;
+    BluetoothLock b; // lock while in scope
     avrcp_cb.callback = &custom_avrcp_handler;
     hci_add_event_handler(&avrcp_cb);
   }
