@@ -48,7 +48,7 @@ The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5
 | I2S MCLK | GP8 | 9 | 256 x sample rate |
 | I2S DATA | GP9 | 11  | TAS5717 SDI |
 | I2S BCLK | GP10 | 12 | 64 x sample rate in the probe |
-| I2S LRCLK | GP11 | 10 region | BCLK + 1 in firmware |
+| I2S LRCLK | GP11 | 10 | BCLK + 1 in firmware |
 | Amplifier /PDN | GP12 | 17 PWR_DOWN | Polarity unverified |
 | Speaker mute | GP13 | 19 MUTE_SPK | Polarity unverified |
 | Amplifier rail enable | GP14 | 45 IR_REMOTE | Polarity unverified |
