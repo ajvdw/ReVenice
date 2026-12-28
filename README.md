@@ -41,7 +41,7 @@ Phone
 
 The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5717 over I2C and receives Bluetooth audio through the Pico W's A2DP implementation, then sends I2S to the amplifier.
 
-| Function | Pico GPIO | Existing-header label | Notes |
+| Function | Pico GPIO | 60P Header | Notes |
 |---|---:|---|---|
 | I2C SDA | GP4 | 22 | TAS5717 control |
 | I2C SCL | GP5 | 21 | TAS5717 control |
@@ -49,14 +49,14 @@ The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5
 | I2S DATA | GP9 | 11  | TAS5717 SDI |
 | I2S BCLK | GP10 | 12 | 64 x sample rate in the probe |
 | I2S LRCLK | GP11 | 10 | BCLK + 1 in firmware |
-| Amplifier /PDN | GP12 | 17 PWR_DOWN | Polarity unverified |
-| Speaker mute | GP13 | 19 MUTE_SPK | Polarity unverified |
+| Amplifier /PDN | GP12 | 17 | Polarity unverified |
+| Speaker mute | GP13 | 19 | Polarity unverified |
 | Amplifier rail enable | GP14 | 45 IR_REMOTE | Polarity unverified |
-| Red LED | GP15 | 23 RED_LED | Polarity unverified |
-| Green LED | GP16 | 24 GREEN_LED | Polarity unverified |
-| ADC ladder 1 | GP26 | 52 GP_ADC1 | Button thresholds pending |
-| ADC ladder 2 | GP27 | 49 GP_ADC2 | Button thresholds pending |
-| ADC ladder 0 | GP28 | 50 GP_ADC0 | Button thresholds pending |
+| Red LED | GP15 | 23 | Polarity unverified |
+| Green LED | GP16 | 24 | Polarity unverified |
+| ADC1 | GP26 | 52 | Button thresholds pending |
+| ADC2 | GP27 | 49 | Button thresholds pending |
+| ADC0 | GP28 | 50 | Button thresholds pending |
 
 The runtime attempts to find the TAS5717 at I2C addresses `0x2A` and `0x2B`. It writes control, volume, mute, and loudness registers and reads status/error registers.
 
