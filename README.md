@@ -5,7 +5,7 @@
 ReVenice aims to recover a speaker that uses the Philips Venice 6.5 Wi-Fi audio module and replace its obsolete Spotify implementation with Bluetooth A2DP playback.
 
 > [!WARNING]
-> This project is **work in progress and untested**. Hardware pin mappings, control polarities, ADC button thresholds, and amplifier behavior are not fully verified. Test with low volume and USB power first. The speaker can contain exposed mains, high-current amplifier rails, and lithium-battery circuitry; work by or have work checked by someone with suitable electronics experience.
+> This project is **work in progress and untested**. Hardware pin mappings, control polarities, ADC button thresholds, and amplifier behavior are not fully verified. Test with low volume and USB power first. The speaker does NOT contain exposed mains, high-current amplifier rails or lithium-battery circuitry; work by someone with suitable electronics experience.
 
 <p>
   <img src="media/philips_sw750m_pcb.png" alt="Philips SW750M PCB" width="48%">
