@@ -51,11 +51,11 @@ The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5
 | I2S LRCLK | GP11 | 10 | BCLK + 1 in firmware |
 | Amplifier /PDN | GP12 | 17 | Polarity unverified |
 | Speaker mute | GP13 | 19 | Polarity unverified |
-| Amplifier rail enable | GP14 | 45 | Polarity unverified |
+| Amplifier rail enable |  |  | Polarity unverified |
 |  | GP15 | 23 | Polarity unverified |
 |  | GP16 | 24 | Polarity unverified |
 | Red LED | | 48 | inverted |
-| Green bright LED | | 45 | inverted |
+| Green bright LED | GP14 | 45 | inverted |
 | Green LED | | 46 | inverted |
 | Amber LED | | 42 | inverted |
 | Amber Back case LED | | 25 | inverted |
