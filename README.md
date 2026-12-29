@@ -54,9 +54,9 @@ The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5
 | Amplifier rail enable | GP14 | 45 | Polarity unverified |
 | Red LED | GP15 | 23 | Polarity unverified |
 | Green LED | GP16 | 24 | Polarity unverified |
-| ADC1 | GP26 | 52 | Button thresholds pending |
-| ADC2 | GP27 | 49 | Button thresholds pending |
-| ADC0 | GP28 | 50 | Button thresholds pending |
+| ADC1 | GP26 | 52 | Key(resistance to GND) Pause(5k6), Vol-(30k), Vol+(17k) |
+| ADC2 | GP27 | 49 | Key(resistance to GND) Next(10k), Prev(5k6) |
+| ADC0 | GP28 | 50 | Key(resistance to GND) WPS(3k7), Setup(1k8) |
 
 The runtime attempts to find the TAS5717 at I2C addresses `0x2A` and `0x2B`. It writes control, volume, mute, and loudness registers and reads status/error registers.
 
