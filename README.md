@@ -52,8 +52,13 @@ The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5
 | Amplifier /PDN | GP12 | 17 | Polarity unverified |
 | Speaker mute | GP13 | 19 | Polarity unverified |
 | Amplifier rail enable | GP14 | 45 | Polarity unverified |
-| Red LED | GP15 | 23 | Polarity unverified |
-| Green LED | GP16 | 24 | Polarity unverified |
+|  | GP15 | 23 | Polarity unverified |
+|  | GP16 | 24 | Polarity unverified |
+| Red LED | | 48 | inverted |
+| Green bright LED | | 45 | inverted |
+| Green LED | | 46 | inverted |
+| Amber LED | | 42 | inverted |
+| Amber Back case LED | | 25 | inverted |
 | ADC1 | GP26 | 52 | Key(resistance to GND) Pause(5k6), Vol-(30k), Vol+(17k) |
 | ADC2 | GP27 | 49 | Key(resistance to GND) Next(10k), Prev(5k6) |
 | ADC0 | GP28 | 50 | Key(resistance to GND) WPS(3k7), Setup(1k8) |
