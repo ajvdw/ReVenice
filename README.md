@@ -61,9 +61,9 @@ The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5
 | Green /LED | | 46 | Separate led front panel |
 | Amber /LED | | 42 | Separate led front panel |
 | Amber /LED | | 25 | Separate led back panel |
-| ADC1 | GP26 | 52 | Keypad Pause(5k6 to GND), Vol-(30k), Vol+(17k) |
-| ADC2 | GP27 | 49 | Keypad Next(10k to GND), Prev(5k6 to GND) |
-| ADC0 | GP28 | 50 | Keypad WPS(3k7 to GND), Setup(1k8 to GND) |
+| ADC1 | GP26 | 52 | Keypad Pause(5k6 to GND), Vol-(30k), Vol+(17k),  Need 10k pullup |
+| ADC2 | GP27 | 49 | Keypad Next(10k to GND), Prev(5k6 to GND),  Need 10k pullup |
+| ADC0 | GP28 | 50 | Keypad WPS(3k7 to GND), Setup(1k8 to GND), Need 10k pullup |
 
 The runtime attempts to find the TAS5717 at I2C addresses `0x2A` and `0x2B`. It writes control, volume, mute, and loudness registers and reads status/error registers.
 
