@@ -52,8 +52,8 @@ The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5
 | Amplifier /PDN | GP12 | 17 | TAS5717 control, 3k3 to TAS5717 pin |
 | Speaker mute | GP13 | 19 | Unknown mapping to TAS5717 |
 | Amplifier /RESET |  | 16 | TAS5717 control, 3k3 to TAS5717 pin |
-|  | GP15 | 23 | Polarity unverified |
-|  | GP16 | 24 | Polarity unverified |
+|  | GP15 | 23 |  |
+|  | GP16 | 24 |  |
 | Red LED | | 48 | inverted |
 | Green bright LED | GP14 | 45 | inverted |
 | Green LED | | 46 | inverted |
