@@ -54,11 +54,11 @@ The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5
 | Amplifier /RESET |  | 16 | TAS5717 control, 3k3 to TAS5717 pin |
 |  | GP15 | 23 |  |
 |  | GP16 | 24 |  |
-| Red /LED | | 48 | front panel |
-| Green bright /LED | GP14 | 45 | front panel |
-| Green /LED | | 46 | front panel |
-| Amber /LED | | 42 | front panel |
-| Amber /LED | | 25 | back panel |
+| Red /LED | | 48 | Separate led front panel |
+| Green bright /LED | GP14 | 45 | Separate led front panel |
+| Green /LED | | 46 | Separate led front panel |
+| Amber /LED | | 42 | Separate led front panel |
+| Amber /LED | | 25 | Led on back panel |
 | ADC1 | GP26 | 52 | Keypad Pause(5k6 to GND), Vol-(30k), Vol+(17k) |
 | ADC2 | GP27 | 49 | Keypad Next(10k to GND), Prev(5k6 to GND) |
 | ADC0 | GP28 | 50 | Keypad WPS(3k7 to GND), Setup(1k8 to GND) |
