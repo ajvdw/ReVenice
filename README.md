@@ -54,14 +54,14 @@ The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5
 | Amplifier /RESET |  | 16 | TAS5717 control, 3k3 to TAS5717 pin |
 |  | GP15 | 23 |  |
 |  | GP16 | 24 |  |
-| Red LED | | 48 | inverted |
-| Green bright LED | GP14 | 45 | inverted |
-| Green LED | | 46 | inverted |
-| Amber LED | | 42 | inverted |
-| Amber Back case LED | | 25 | inverted |
-| ADC1 | GP26 | 52 | Key(resistance to GND) Pause(5k6), Vol-(30k), Vol+(17k) |
-| ADC2 | GP27 | 49 | Key(resistance to GND) Next(10k), Prev(5k6) |
-| ADC0 | GP28 | 50 | Key(resistance to GND) WPS(3k7), Setup(1k8) |
+| Red /LED | | 48 | front panel |
+| Green bright /LED | GP14 | 45 | front panel |
+| Green /LED | | 46 | front panel |
+| Amber /LED | | 42 | front panel |
+| Amber /LED | | 25 | back panel |
+| ADC1 | GP26 | 52 | Keypad Pause(5k6 to GND), Vol-(30k), Vol+(17k) |
+| ADC2 | GP27 | 49 | Keypad Next(10k to GND), Prev(5k6 to GND) |
+| ADC0 | GP28 | 50 | Keypad WPS(3k7 to GND), Setup(1k8 to GND) |
 
 The runtime attempts to find the TAS5717 at I2C addresses `0x2A` and `0x2B`. It writes control, volume, mute, and loudness registers and reads status/error registers.
 
