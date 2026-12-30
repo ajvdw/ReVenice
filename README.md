@@ -43,6 +43,8 @@ The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5
 
 | Function | Pico GPIO | 60P Header | Notes |
 |---|---:|---|---|
+| 3V3 | VSYS | 1 | Power VCC |
+| GND | GND | 2 | Ground |
 | I2C SDA | GP4 | 22 | TAS5717 control, 4k7 pullup, 100ohm to TAS5717 pin |
 | I2C SCL | GP5 | 21 | TAS5717 control, 4k7 pullup, 100ohm to TAS5717 pin |
 | I2S MCLK | GP8 | 9 | 256 x sample rate, 70ohm to TAS5717 pin MCLK |
