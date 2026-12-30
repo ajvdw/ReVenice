@@ -46,7 +46,7 @@ The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5
 | I2C SDA | GP4 | 22 | TAS5717 control, 4k7 pullup, 100ohm to TAS5717 pin |
 | I2C SCL | GP5 | 21 | TAS5717 control, 4k7 pullup, 100ohm to TAS5717 pin |
 | I2S MCLK | GP8 | 9 | 256 x sample rate, 70ohm to TAS5717 pin |
-| I2S DATA | GP9 | 11  | TAS5717 SDI, 80ohm to TAS5717 pin|
+| I2S DATA | GP9 | 11  | TAS5717, 80ohm to TAS5717 pin SDI |
 | I2S BCLK | GP10 | 12 | 64 x sample rate in the probe, 80ohm to TAS5717 pin SCLK |
 | I2S LRCLK | GP11 | 10 | BCLK + 1 in firmware |
 | Amplifier /PDN | GP12 | 17 | TAS5717 control, 3k3 to TAS5717 pin |
