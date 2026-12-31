@@ -62,7 +62,7 @@ The prototype controller is a Raspberry Pi Pico W. It communicates with the TAS5
 | Green /LED | | 46 | Frontpanel led, anode 330ohm to 3V3 |
 | Amber /LED | | 25 | Backpanel led, anode 330ohm to 3V3 |
 | Green /LED | | 14 | Backpanel led, anode 330ohm to 3V3 |
-| ADC1 | GP26 | 52 | Keypad Pause(5k6 to GND), Vol-(30k), Vol+(17k),  Need 10k pullup |
+| ADC1 | GP26 | 52 | Keypad Pause(5k6 to GND), Vol-(30k to GND), Vol+(17k to GND),  Need 10k pullup |
 | ADC2 | GP27 | 49 | Keypad Next(10k to GND), Prev(5k6 to GND),  Need 10k pullup |
 | ADC0 | GP28 | 50 | Keypad WPS(3k7 to GND), Setup(1k8 to GND), Need 10k pullup |
 
